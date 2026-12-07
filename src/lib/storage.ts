@@ -52,6 +52,7 @@ export const STORAGE_KEYS = [
   // Overview
   'pref_overview_time_range',
   'repository_trends_sort',
+  'repository_trends_dimension',
 
   // AI settings
   'promptSettings',

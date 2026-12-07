@@ -12,6 +12,8 @@ export interface ArchivedRepository {
   date_added?: string | null;
   date_posted?: string | null;
   date_archived: string;
+  topics?: string[] | null;
+  language?: string | null;
 }
 
 /** An entry of `data.archived` returned by the archive mutations. In dry-run mode `archive_id` is 0 and `date_archived` is null. */

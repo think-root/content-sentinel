@@ -6,7 +6,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../layout/card';
 import { Skeleton } from '../common/skeleton';
 import { 
-  Activity, ArrowUpRight, ArrowDownRight, CalendarPlus, CalendarClock
+  Activity, ArrowUpRight, ArrowDownRight, CalendarPlus, CalendarClock, Tags, Code2
 } from 'lucide-react';
 import { type CronJob, type CronJobHistory } from '../../../api/maestro';
 import type { ApiConfig } from '../../../api/api-configs';
@@ -14,7 +14,7 @@ import type { TimeRange } from '../../../hooks/useOverviewHistory';
 import { useRepositoryTrends } from '../../../hooks/useRepositoryTrends';
 import { useIsMobile } from '../../../hooks/useIsMobile';
 import { storage } from '../../../lib/storage';
-import { formatTechLabel } from '../../../utils/tech-trends';
+import { formatTechLabel, type TrendDimension } from '../../../utils/tech-trends';
 
 interface ChartTooltipProps {
   active?: boolean;
@@ -59,6 +59,15 @@ export function OverviewCharts({
   useEffect(() => {
     storage.set('repository_trends_sort', trendSortBy);
   }, [trendSortBy]);
+
+  const [trendDimension, setTrendDimension] = useState<TrendDimension>(() => {
+    const saved = storage.get('repository_trends_dimension');
+    return saved === 'languages' ? 'languages' : 'topics';
+  });
+
+  useEffect(() => {
+    storage.set('repository_trends_dimension', trendDimension);
+  }, [trendDimension]);
 
   const totalRepos = posted + unposted;
   const isMobile = useIsMobile();
@@ -154,7 +163,19 @@ export function OverviewCharts({
   }, [historyData]);
 
   // 4. Repository Tech Trends
-  const { trends, loading: trendsLoading, error: trendsError } = useRepositoryTrends(timeRange, trendSortBy);
+  const {
+    topicTrends,
+    languageTrends,
+    totalRepos: trendsTotalRepos,
+    reposWithMetadata: trendsReposWithMetadata,
+    loading: trendsLoading,
+    error: trendsError,
+  } = useRepositoryTrends(timeRange, trendSortBy);
+  const trends = trendDimension === 'topics' ? topicTrends : languageTrends;
+  const trendSegmentClass = (active: boolean) => `p-1.5 rounded-md transition-all ${active
+    ? 'bg-background text-foreground shadow-sm'
+    : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+  }`;
 
   const isLoading = statsLoading || historyLoading; 
 
@@ -407,36 +428,55 @@ export function OverviewCharts({
 
             {/* Repository Tech Trends */}
             <Card className="flex flex-col focus:outline-none focus-visible:outline-none">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-2">
                 <div className="space-y-1">
                   <CardTitle className="text-base font-medium">Repository Tech Trends</CardTitle>
                   <CardDescription>
-                    Top technologies by {trendSortBy === 'date_added' ? 'date added' : 'date posted'}
+                    Top GitHub {trendDimension === 'topics' ? 'topics' : 'languages'} by {trendSortBy === 'date_added' ? 'date added' : 'date posted'}
+                    {!trendsError && trendsReposWithMetadata > 0 && trendsReposWithMetadata < trendsTotalRepos && (
+                      <span className="block text-xs">
+                        Based on {trendsReposWithMetadata} of {trendsTotalRepos} repositories with GitHub metadata
+                      </span>
+                    )}
                   </CardDescription>
                 </div>
-                <div className="flex items-center bg-muted/50 p-0.5 rounded-lg border border-border">
-                  <button
-                    onClick={() => setTrendSortBy('date_added')}
-                    className={`p-1.5 rounded-md transition-all ${trendSortBy === 'date_added'
-                        ? 'bg-background text-foreground shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
-                      }`}
-                    title="Sort by Date Added"
-                  >
-                    <CalendarPlus className="h-4 w-4" />
-                    <span className="sr-only">Date Added</span>
-                  </button>
-                  <button
-                    onClick={() => setTrendSortBy('date_posted')}
-                    className={`p-1.5 rounded-md transition-all ${trendSortBy === 'date_posted'
-                        ? 'bg-background text-foreground shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
-                      }`}
-                    title="Sort by Date Posted"
-                  >
-                    <CalendarClock className="h-4 w-4" />
-                    <span className="sr-only">Date Posted</span>
-                  </button>
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center bg-muted/50 p-0.5 rounded-lg border border-border">
+                    <button
+                      onClick={() => setTrendDimension('topics')}
+                      className={trendSegmentClass(trendDimension === 'topics')}
+                      title="GitHub topics"
+                    >
+                      <Tags className="h-4 w-4" />
+                      <span className="sr-only">Topics</span>
+                    </button>
+                    <button
+                      onClick={() => setTrendDimension('languages')}
+                      className={trendSegmentClass(trendDimension === 'languages')}
+                      title="Primary languages"
+                    >
+                      <Code2 className="h-4 w-4" />
+                      <span className="sr-only">Languages</span>
+                    </button>
+                  </div>
+                  <div className="flex items-center bg-muted/50 p-0.5 rounded-lg border border-border">
+                    <button
+                      onClick={() => setTrendSortBy('date_added')}
+                      className={trendSegmentClass(trendSortBy === 'date_added')}
+                      title="Sort by Date Added"
+                    >
+                      <CalendarPlus className="h-4 w-4" />
+                      <span className="sr-only">Date Added</span>
+                    </button>
+                    <button
+                      onClick={() => setTrendSortBy('date_posted')}
+                      className={trendSegmentClass(trendSortBy === 'date_posted')}
+                      title="Sort by Date Posted"
+                    >
+                      <CalendarClock className="h-4 w-4" />
+                      <span className="sr-only">Date Posted</span>
+                    </button>
+                  </div>
                 </div>
               </CardHeader>
               <CardContent>
@@ -448,7 +488,11 @@ export function OverviewCharts({
                   </div>
                 ) : trends.length === 0 ? (
                   <div className="h-[180px] w-full flex items-center justify-center text-muted-foreground">
-                    <p className="text-sm">No technology trends found for this period</p>
+                    <p className="text-sm text-center">
+                      {trendsTotalRepos > 0 && trendsReposWithMetadata === 0
+                        ? 'GitHub metadata has not been fetched for repositories in this period yet'
+                        : `No GitHub ${trendDimension === 'topics' ? 'topics' : 'languages'} found for this period`}
+                    </p>
                   </div>
                 ) : (
                   <div
