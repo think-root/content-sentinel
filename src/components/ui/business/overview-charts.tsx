@@ -439,19 +439,22 @@ export function OverviewCharts({
                   </button>
                 </div>
               </CardHeader>
-              <CardContent className="min-h-[300px]">
+              <CardContent>
                 {trendsLoading && trends.length === 0 ? (
-                  <Skeleton className="h-full w-full rounded-xl" />
+                  <Skeleton className="h-[180px] w-full rounded-xl" />
                 ) : trendsError ? (
-                  <div className="h-full w-full flex items-center justify-center text-destructive">
+                  <div className="h-[180px] w-full flex items-center justify-center text-destructive">
                     <p className="text-sm font-medium">Failed to load trends</p>
                   </div>
                 ) : trends.length === 0 ? (
-                  <div className="h-full w-full flex items-center justify-center text-muted-foreground">
+                  <div className="h-[180px] w-full flex items-center justify-center text-muted-foreground">
                     <p className="text-sm">No technology trends found for this period</p>
                   </div>
                 ) : (
-                  <div className="h-[400px] w-full outline-none [&_*]:outline-none [&_*]:focus:outline-none">
+                  <div
+                    className="w-full outline-none [&_*]:outline-none [&_*]:focus:outline-none"
+                    style={{ height: Math.max(180, Math.min(400, Math.min(trends.length, 15) * 28 + 40)) }}
+                  >
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart
                         data={trends.slice(0, 15)}
@@ -485,7 +488,7 @@ export function OverviewCharts({
                                 <div className="bg-popover border border-border rounded-md shadow-md p-2 text-xs">
                                   <p className="font-semibold mb-1">{label}</p>
                                   <div className="flex items-center gap-2">
-                                    <span className="text-muted-foreground">Count:</span>
+                                    <span className="text-muted-foreground">Repositories:</span>
                                     <span className="font-mono font-bold text-foreground">{payload[0].value}</span>
                                   </div>
                                 </div>

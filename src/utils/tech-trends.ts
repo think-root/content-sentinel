@@ -8,12 +8,20 @@ const STOP_WORDS = new Set([
   'got', 'make', 'made', 'see', 'saw', 'seen', 'use', 'used', 'using', 'new', 'old',
   'good', 'bad', 'high', 'low', 'great', 'small', 'big', 'large', 'long', 'short',
   'best', 'better', 'top', 'simple', 'complex', 'easy', 'hard', 'real', 'virtual',
-  'api', 'app', 'web', 'data', 'code', 'file', 'user', 'system', 'tool', 'agent', 'sdk', 'router',
+  'app', 'web', 'data', 'code', 'file', 'user', 'system', 'tool', 'agent', 'sdk', 'router',
   // Generic words that open repository descriptions but name no technology.
   'curated', 'automated', 'lightweight', 'minimal', 'modern', 'fast', 'powerful', 'awesome',
   'complete', 'interactive', 'scalable', 'modular', 'native', 'official', 'collection',
   'framework', 'library', 'toolkit', 'platform', 'engine', 'dashboard', 'server', 'client',
   'plugin', 'template', 'guide', 'list', 'build', 'create', 'run', 'manage', 'design', 'desktop',
+  'control', 'clean', 'unified', 'free', 'smart', 'universal', 'local', 'remote', 'secure',
+  'custom', 'visual', 'portable',
+]);
+
+// Plurals that are not plural acronyms, and names that mean the same platform.
+const KEYWORD_ALIASES = new Map([
+  ['Macs', 'Mac'],
+  ['Windows PC', 'Windows'],
 ]);
 
 // Hyphenated English describes rather than names: "High-performance", "Open-source",
@@ -51,7 +59,17 @@ const phraseFromRun = (run: string): string | null => {
   return phrase;
 };
 
-/** Technology names mentioned in a repository description. */
+// "APIs" -> "API", "Windows PCs" -> "Windows". All-caps "AES" and mixed-case "macOS" stay as they are.
+const normalizeKeyword = (keyword: string): string => {
+  const singular = keyword
+    .split(' ')
+    .map((word) => (/^[A-Z]{2,}s$/.test(word) ? word.slice(0, -1) : word))
+    .join(' ');
+
+  return KEYWORD_ALIASES.get(singular) ?? singular;
+};
+
+/** Technology names mentioned in a repository description, each once. */
 export const extractKeywords = (text: string): string[] => {
   const keywords: string[] = [];
 
@@ -85,7 +103,47 @@ export const extractKeywords = (text: string): string[] => {
     keywords.push(cleanToken);
   }
 
-  return keywords;
+  return [...new Set(keywords.map(normalizeKeyword))];
+};
+
+export interface TrendMetric {
+  keyword: string;
+  count: number;
+}
+
+interface AggregateTrendsOptions {
+  limit?: number;
+  minCount?: number;
+  minRecurringItems?: number;
+  fallbackLimit?: number;
+}
+
+/**
+ * How many repositories mention each technology, most mentioned first. Technologies seen in
+ * one repository only are a long flat tail, so they are left out once at least
+ * minRecurringItems technologies recur; a quiet period falls back to the top fallbackLimit.
+ */
+export const aggregateTrends = (
+  texts: string[],
+  { limit = 15, minCount = 2, minRecurringItems = 3, fallbackLimit = 8 }: AggregateTrendsOptions = {},
+): TrendMetric[] => {
+  const counts = new Map<string, number>();
+
+  for (const text of texts) {
+    for (const keyword of extractKeywords(text)) {
+      counts.set(keyword, (counts.get(keyword) ?? 0) + 1);
+    }
+  }
+
+  const sorted = [...counts.entries()]
+    .map(([keyword, count]) => ({ keyword, count }))
+    .sort((a, b) => b.count - a.count || a.keyword.localeCompare(b.keyword));
+
+  const recurring = sorted.filter((item) => item.count >= minCount);
+
+  return recurring.length >= minRecurringItems
+    ? recurring.slice(0, limit)
+    : sorted.slice(0, fallbackLimit);
 };
 
 const ELLIPSIS = '...';

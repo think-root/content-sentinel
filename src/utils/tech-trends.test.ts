@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractKeywords, formatTechLabel } from './tech-trends';
+import { aggregateTrends, extractKeywords, formatTechLabel } from './tech-trends';
 
 describe('extractKeywords', () => {
   it.each([
@@ -69,6 +69,105 @@ describe('extractKeywords', () => {
 
   it('splits slash-separated names', () => {
     expect(extractKeywords('built on OpenAI/Gemini models.')).toEqual(['OpenAI', 'Gemini']);
+  });
+});
+
+describe('extractKeywords normalization', () => {
+  it.each([
+    ['wraps many APIs.', 'API'],
+    ['runs on old PCs.', 'PC'],
+    ['compare LLMs side by side.', 'LLM'],
+    ['runs on Windows PCs and laptops.', 'Windows'],
+    ['built for Macs and laptops.', 'Mac'],
+    ['A Unified API for payments.', 'API'],
+  ])('normalizes %s to %s', (text, expected) => {
+    expect(extractKeywords(text)).toEqual([expected]);
+  });
+
+  it.each(['AES', 'macOS', 'iOS', 'Kubernetes', 'Redis'])('leaves %s as it is', (name) => {
+    expect(extractKeywords(`works with ${name} only.`)).toEqual([name]);
+  });
+
+  it('keeps a trailing stop word inside a name', () => {
+    expect(extractKeywords('wraps the Claude Agent SDK.')).toEqual(['Claude Agent SDK']);
+  });
+
+  it.each(['Control', 'Clean'])('drops the sentence-start word %s', (word) => {
+    expect(extractKeywords(`${word} your servers from one place.`)).toEqual([]);
+  });
+
+  it('singularizes an acronym inside a name', () => {
+    expect(extractKeywords('wraps OpenAI APIs.')).toEqual(['OpenAI API']);
+  });
+
+  it('treats Object.prototype names as plain words', () => {
+    expect(extractKeywords('calls toString and hasOwnProperty.')).toEqual(['toString', 'hasOwnProperty']);
+  });
+
+  it('returns each keyword once per description', () => {
+    expect(extractKeywords('AI agent for AI teams, with APIs and an API.')).toEqual(['AI', 'API']);
+  });
+});
+
+describe('aggregateTrends', () => {
+  it('counts a keyword once per repository', () => {
+    expect(aggregateTrends(['AI and AI and AI.', 'more AI.'], { minRecurringItems: 1 })).toEqual([
+      { keyword: 'AI', count: 2 },
+    ]);
+  });
+
+  it('merges API, APIs and Unified API, and Mac with Macs', () => {
+    expect(
+      aggregateTrends(['wraps an API.', 'many APIs.', 'A Unified API.', 'for Macs.', 'for a Mac.'], {
+        minRecurringItems: 1,
+      }),
+    ).toEqual([
+      { keyword: 'API', count: 3 },
+      { keyword: 'Mac', count: 2 },
+    ]);
+  });
+
+  it('hides one-off keywords once enough keywords recur', () => {
+    const result = aggregateTrends(['AI, CLI, API.', 'AI, CLI, API.', 'AI with Linux.']);
+    expect(result).toEqual([
+      { keyword: 'AI', count: 3 },
+      { keyword: 'API', count: 2 },
+      { keyword: 'CLI', count: 2 },
+    ]);
+  });
+
+  it('falls back to the top keywords when few recur', () => {
+    const result = aggregateTrends(['AI with Linux.', 'AI with Rust.'], { fallbackLimit: 2 });
+    expect(result).toEqual([
+      { keyword: 'AI', count: 2 },
+      { keyword: 'Linux', count: 1 },
+    ]);
+  });
+
+  it('caps recurring keywords at limit', () => {
+    expect(aggregateTrends(['AI, CLI, API.', 'AI, CLI, API.'], { limit: 2, minRecurringItems: 1 })).toEqual([
+      { keyword: 'AI', count: 2 },
+      { keyword: 'API', count: 2 },
+    ]);
+  });
+
+  it('returns nothing for descriptions without keywords', () => {
+    expect(aggregateTrends(['', 'Control your servers.'])).toEqual([]);
+  });
+
+  it('sorts keywords that collide with Object.prototype names', () => {
+    expect(aggregateTrends(['calls toString.', 'calls valueOf.'])).toEqual([
+      { keyword: 'toString', count: 1 },
+      { keyword: 'valueOf', count: 1 },
+    ]);
+  });
+
+  it('breaks ties alphabetically and handles no input', () => {
+    expect(aggregateTrends(['with Rust.', 'with Go.'])).toEqual([
+      { keyword: 'Go', count: 1 },
+      { keyword: 'Rust', count: 1 },
+    ]);
+    expect(aggregateTrends([])).toEqual([]);
   });
 });
 
