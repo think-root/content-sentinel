@@ -14,6 +14,7 @@ import type { TimeRange } from '../../../hooks/useOverviewHistory';
 import { useRepositoryTrends } from '../../../hooks/useRepositoryTrends';
 import { useIsMobile } from '../../../hooks/useIsMobile';
 import { storage } from '../../../lib/storage';
+import { formatTechLabel } from '../../../utils/tech-trends';
 
 interface ChartTooltipProps {
   active?: boolean;
@@ -61,18 +62,6 @@ export function OverviewCharts({
 
   const totalRepos = posted + unposted;
   const isMobile = useIsMobile();
-
-  const formatTechLabel = (label: string): string => {
-    const words = label.split(/\s+/);
-    if (words.length > 2) {
-      return words.slice(0, 2).join(' ') + '...';
-    }
-    if (label.length > 15) {
-      return label.slice(0, 15) + '...';
-    }
-    return label;
-  };
-
 
   // Chart Data Preparation
   
@@ -467,7 +456,7 @@ export function OverviewCharts({
                       <BarChart
                         data={trends.slice(0, 15)}
                         layout="vertical"
-                              margin={{ top: 5, right: 30, left: isMobile ? 10 : 40, bottom: 5 }}
+                              margin={{ top: 5, right: 30, left: isMobile ? 0 : 20, bottom: 5 }}
                       >
                         <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
                         <XAxis
@@ -485,8 +474,8 @@ export function OverviewCharts({
                           fontSize={12}
                           tickLine={false}
                           axisLine={false}
-                          tickFormatter={formatTechLabel}
-                                width={isMobile ? 90 : 120}
+                          tickFormatter={(value) => formatTechLabel(String(value), isMobile ? 12 : 16)}
+                                width={isMobile ? 100 : 130}
                         />
                         <RechartsTooltip
                           cursor={{ fill: 'hsl(var(--muted)/0.3)' }}
