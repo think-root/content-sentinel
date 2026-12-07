@@ -1,12 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { getRepositories } from '../api/alchemist';
-import { extractKeywords } from '../utils/tech-trends';
+import { aggregateTrends, type TrendMetric } from '../utils/tech-trends';
 import type { TimeRange } from './useOverviewHistory';
-
-interface TrendMetric {
-  keyword: string;
-  count: number;
-}
 
 interface UseRepositoryTrendsResult {
   trends: TrendMetric[];
@@ -40,7 +35,7 @@ export const useRepositoryTrends = (timeRange: TimeRange, sortBy: 'date_added' |
         case '90d': cutoffDate.setDate(now.getDate() - 90); break;
       }
 
-      const allKeywords: Record<string, number> = {};
+      const repoTexts: string[] = [];
       let page = 1;
       const pageSize = 50;
       let keepFetching = true;
@@ -81,10 +76,7 @@ export const useRepositoryTrends = (timeRange: TimeRange, sortBy: 'date_added' |
           // Process this repo
           // Use text (description)
           if (repo.text) {
-             const keys = extractKeywords(repo.text);
-             keys.forEach(k => {
-               allKeywords[k] = (allKeywords[k] || 0) + 1;
-             });
+            repoTexts.push(repo.text);
           }
         }
         
@@ -97,13 +89,7 @@ export const useRepositoryTrends = (timeRange: TimeRange, sortBy: 'date_added' |
         }
       }
 
-      // Aggregate and Sort
-      const sortedTrends = Object.entries(allKeywords)
-        .map(([keyword, count]) => ({ keyword, count }))
-        .sort((a, b) => b.count - a.count)
-        .slice(0, 20); // Top 20
-
-      setTrends(sortedTrends);
+      setTrends(aggregateTrends(repoTexts, { limit: 15 }));
 
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
