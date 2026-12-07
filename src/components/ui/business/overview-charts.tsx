@@ -521,8 +521,8 @@ export function OverviewCharts({
                           fontSize={12}
                           tickLine={false}
                           axisLine={false}
-                          tickFormatter={(value) => formatTechLabel(String(value), isMobile ? 12 : 16)}
-                                width={isMobile ? 100 : 130}
+                          tickFormatter={(value) => formatTechLabel(String(value), isMobile ? 16 : 20)}
+                                width={isMobile ? 120 : 150}
                         />
                         <RechartsTooltip
                           cursor={{ fill: 'hsl(var(--muted)/0.3)' }}
