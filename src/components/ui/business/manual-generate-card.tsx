@@ -237,12 +237,12 @@ export function ManualGenerateCard({ onManualGenerate, onResult }: ManualGenerat
               )}
             </div>
           </div>
-          <div className="space-y-2">
+          <div className="flex items-center gap-2">
             <Button
               type="submit"
               size="sm"
               disabled={isManualLoading}
-              className="w-full sm:w-auto min-w-[120px]"
+              className="flex-1 sm:flex-none sm:w-auto min-w-[120px]"
             >
               {isManualLoading ? (
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -250,6 +250,17 @@ export function ManualGenerateCard({ onManualGenerate, onResult }: ManualGenerat
                 <Zap className="h-4 w-4 mr-2" />
               )}
               {isManualLoading ? 'Processing...' : 'Generate'}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handlePasteRepositoryUrls}
+              disabled={isManualLoading}
+              className="shrink-0 md:hidden"
+            >
+              <Clipboard className="h-4 w-4 mr-2" />
+              Paste
             </Button>
           </div>
         </form>
