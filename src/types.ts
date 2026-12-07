@@ -10,6 +10,10 @@ export interface Repository {
   date_added?: string;
   date_posted?: string;
   publish_priority?: number | null;
+  /** GitHub topics. null until content-alchemist fetched them; [] when the repository has none. */
+  topics?: string[] | null;
+  /** GitHub primary language, null when there is none or it was not fetched. */
+  language?: string | null;
 }
 
 export interface RepositoriesResponse {
