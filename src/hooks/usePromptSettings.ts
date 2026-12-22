@@ -18,7 +18,8 @@ const defaultSettings: PromptSettings = {
   model: "gpt-4.1",
   temperature: 0.5,
   content: "You are an AI assistant specializing in the creation of short descriptions of GitHub repositories. Your main task is to create descriptions based on the URL.",
-  llm_output_language: ""
+  llm_output_language: "",
+  reasoning_effort: ""
 };
 
 export function usePromptSettings(): UsePromptSettingsReturn {

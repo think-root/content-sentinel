@@ -7,6 +7,7 @@ import type {
 } from '../types/archive';
 import { ARCHIVE_MAX_IDENTIFIERS } from "../utils/archiveUtils";
 import { getApiSettings } from "../utils/api-settings";
+import { buildLlmConfig } from "../utils/prompt-settings";
 import { API_BASE, apiFetch } from "./client";
 import { queueRequest, createRequestSignature } from "../lib/requestQueue";
 import { getPromptSettings } from "./maestro";
@@ -279,16 +280,7 @@ export async function manualGenerate(url: string): Promise<ManualGenerateRespons
     use_direct_url: promptSettings.use_direct_url,
     llm_provider: promptSettings.llm_provider,
     llm_output_language: promptSettings.llm_output_language,
-    llm_config: {
-      model: promptSettings.model,
-      temperature: promptSettings.temperature,
-      messages: [
-        {
-          role: "system",
-          content: promptSettings.content,
-        },
-      ],
-    },
+    llm_config: buildLlmConfig(promptSettings),
   };
 
   // Wrap the actual fetch logic in a function
@@ -340,16 +332,7 @@ export async function autoGenerate(
     use_direct_url: promptSettings.use_direct_url,
     llm_provider: promptSettings.llm_provider,
     llm_output_language: promptSettings.llm_output_language,
-    llm_config: {
-      model: promptSettings.model,
-      temperature: promptSettings.temperature,
-      messages: [
-        {
-          role: "system",
-          content: promptSettings.content,
-        },
-      ],
-    },
+    llm_config: buildLlmConfig(promptSettings),
   };
 
   // Wrap the actual fetch logic in a function
