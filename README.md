@@ -23,7 +23,7 @@ A dashboard to monitor and manage the [content-alchemist](https://github.com/thi
 - **Archive**: browse archived posts with filters, and archive published posts older than a given number of days, with a preview first
 - **Cron**: change job schedules, enable or disable jobs, browse the run history and re-send a publication to the integrations it missed
 - **Integrations**: add, edit and remove the social networks posts are published to
-- **AI Settings**: LLM provider (OpenAI, Mistral API, OpenRouter), model, temperature, output languages and the prompt used to write posts
+- **AI Settings**: LLM provider (OpenAI, Mistral API, OpenRouter), model, reasoning effort, temperature, output languages and the prompt used to write posts
 - Light and dark theme, and a mobile layout with bottom navigation
 
 ## Technology Stack

@@ -267,6 +267,8 @@ export interface PromptSettings {
   temperature: number;
   content: string;
   llm_output_language?: string;
+  /** Empty means the provider default. */
+  reasoning_effort?: string;
   updated_at?: string;
 }
 

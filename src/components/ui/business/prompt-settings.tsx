@@ -4,6 +4,7 @@ import { usePromptSettings } from '@/hooks/usePromptSettings';
 import { toast } from '../common/toast-config';
 import { ConfirmDialog } from '../common/confirm-dialog';
 import { useLanguageValidation } from '@/hooks/useLanguageValidation';
+import { DEFAULT_REASONING_EFFORT, REASONING_EFFORTS, hasPromptChanges, toPromptForm, type PromptForm } from '@/utils/prompt-settings';
 import { LanguageValidationIndicator } from '../common/language-validation-indicator';
 import { Card, CardContent } from '../layout/card';
 import { Button } from '../base/button';
@@ -29,20 +30,14 @@ export const PromptSettings = ({ onUnsavedChangesChange }: PromptSettingsProps) 
   const { settings, loading, saving, fetchSettings, updateSettings, resetToDefaults } = usePromptSettings();
 
   // Initialize local state from cached settings (when available) to avoid UI flicker on mount/tab switch
-  const initialLocal = settings ? {
-    use_direct_url: settings.use_direct_url,
-    llm_provider: settings.llm_provider,
-    model: settings.model,
-    temperature: settings.temperature,
-    content: settings.content,
-    llm_output_language: settings.llm_output_language || ''
-  } : {
+  const initialLocal: PromptForm = settings ? toPromptForm(settings) : {
     use_direct_url: true,
     llm_provider: 'openai',
     model: 'gpt-4.1',
     temperature: 0.5,
     content: '',
-    llm_output_language: ''
+    llm_output_language: '',
+    reasoning_effort: ''
   };
 
   const [localSettings, setLocalSettings] = useState(initialLocal);
@@ -68,14 +63,7 @@ export const PromptSettings = ({ onUnsavedChangesChange }: PromptSettingsProps) 
 
   useEffect(() => {
     if (settings) {
-      setLocalSettings({
-        use_direct_url: settings.use_direct_url,
-        llm_provider: settings.llm_provider,
-        model: settings.model,
-        temperature: settings.temperature,
-        content: settings.content,
-        llm_output_language: settings.llm_output_language || ''
-      });
+      setLocalSettings(toPromptForm(settings));
       setHasUnsavedChanges(false);
       // Re-validate languages: a cached result shows immediately, then refreshes in the background
       validateLanguageCodes(settings.llm_output_language || '');
@@ -106,10 +94,7 @@ export const PromptSettings = ({ onUnsavedChangesChange }: PromptSettingsProps) 
 
       // Check if there are unsaved changes
       if (settings) {
-        const hasChanges = Object.keys(newSettings).some(key =>
-          newSettings[key as keyof typeof newSettings] !== settings[key as keyof typeof settings]
-        );
-        setHasUnsavedChanges(hasChanges);
+        setHasUnsavedChanges(hasPromptChanges(newSettings, settings));
       }
 
       return newSettings;
@@ -156,14 +141,7 @@ export const PromptSettings = ({ onUnsavedChangesChange }: PromptSettingsProps) 
     }
 
     if (settings) {
-      setLocalSettings({
-        use_direct_url: settings.use_direct_url,
-        llm_provider: settings.llm_provider,
-        model: settings.model,
-        temperature: settings.temperature,
-        content: settings.content,
-        llm_output_language: settings.llm_output_language || ''
-      });
+      setLocalSettings(toPromptForm(settings));
       setHasUnsavedChanges(false);
       setTemperatureError(null);
       resetLanguageValidation();
@@ -279,10 +257,34 @@ export const PromptSettings = ({ onUnsavedChangesChange }: PromptSettingsProps) 
             </div>
 
 
-            <div className="grid grid-cols-1 gap-6">
-              {/* Temperature */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* Reasoning Effort */}
               <div className="space-y-2">
-                <Label htmlFor="temperature">
+                <Label htmlFor="reasoning_effort" className="flex items-center">
+                  Reasoning Effort
+                </Label>
+                <Select
+                  value={localSettings.reasoning_effort || DEFAULT_REASONING_EFFORT}
+                  onValueChange={(value) => handleFieldChange('reasoning_effort', value === DEFAULT_REASONING_EFFORT ? '' : value)}
+                  disabled={saving}
+                >
+                  <SelectTrigger id="reasoning_effort">
+                    <SelectValue placeholder="Select effort" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {REASONING_EFFORTS.map((effort) => (
+                      <SelectItem key={effort.value} value={effort.value}>
+                        {effort.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <div className="text-xs text-muted-foreground">Default leaves it to the provider. Supported levels depend on the model</div>
+              </div>
+
+              {/* Temperature */}
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="temperature" className="flex items-center">
                   Temperature ({localSettings.temperature})
                 </Label>
                 <div className="space-y-2">
