@@ -11,7 +11,7 @@ vi.mock('../lib/requestQueue', () => ({
   queueRequest: (request: () => Promise<unknown>) => request(),
 }));
 
-const { autoGenerate, manualGenerate } = await import('./alchemist');
+const { autoGenerate, manualGenerate, testLlmSettings } = await import('./alchemist');
 
 const sentConfig = async (generate: () => Promise<unknown>, reasoning_effort?: string) => {
   promptSettings.current = {
@@ -39,5 +39,43 @@ describe.each([
 
   it('leaves the effort out for the provider default', async () => {
     expect(await sentConfig(generate, '')).not.toHaveProperty('reasoning_effort');
+  });
+});
+
+describe('testLlmSettings', () => {
+  const form = {
+    use_direct_url: false,
+    llm_provider: 'openrouter',
+    model: 'unsaved/model',
+    temperature: 0.1,
+    content: 'prompt',
+    llm_output_language: '',
+    reasoning_effort: 'low',
+  };
+
+  it('sends the values of the form, the way they would be saved', async () => {
+    const result = { status: 'error', step: 'provider', error: 'invalid effort', duration_ms: 5 };
+    apiFetch.mockResolvedValue(new Response(JSON.stringify(result)));
+
+    const { signal } = new AbortController();
+    expect(await testLlmSettings(form, signal)).toEqual(result);
+    expect(apiFetch.mock.calls[0][1].signal).toBe(signal);
+    expect(apiFetch.mock.calls[0][0]).toBe('/alchemist/test-llm/');
+    expect(JSON.parse(apiFetch.mock.calls[0][1].body)).toEqual({
+      use_direct_url: false,
+      llm_provider: 'openrouter',
+      llm_output_language: 'en',
+      llm_config: {
+        model: 'unsaved/model',
+        temperature: 0.1,
+        reasoning_effort: 'low',
+        messages: [{ role: 'system', content: 'prompt' }],
+      },
+    });
+  });
+
+  it('explains a missing endpoint', async () => {
+    apiFetch.mockResolvedValue(new Response('404 page not found', { status: 404 }));
+    await expect(testLlmSettings(form)).rejects.toThrow(/Update it/);
   });
 });

@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
-import { /*Bot,*/ Save, RotateCcw, AlertCircle, Loader2, RefreshCw } from 'lucide-react';
+import { /*Bot,*/ Save, RotateCcw, AlertCircle, FlaskConical, Loader2, RefreshCw } from 'lucide-react';
 import { usePromptSettings } from '@/hooks/usePromptSettings';
 import { toast } from '../common/toast-config';
 import { ConfirmDialog } from '../common/confirm-dialog';
 import { useLanguageValidation } from '@/hooks/useLanguageValidation';
-import { DEFAULT_REASONING_EFFORT, REASONING_EFFORTS, hasPromptChanges, toPromptForm, type PromptForm } from '@/utils/prompt-settings';
+import { useLlmTest } from '@/hooks/useLlmTest';
+import { DEFAULT_REASONING_EFFORT, REASONING_EFFORTS, hasPromptChanges, normalizePromptForm, toPromptForm, type PromptForm } from '@/utils/prompt-settings';
+import { LlmTestResult } from './llm-test-result';
 import { LanguageValidationIndicator } from '../common/language-validation-indicator';
 import { Card, CardContent } from '../layout/card';
 import { Button } from '../base/button';
@@ -41,6 +43,7 @@ export const PromptSettings = ({ onUnsavedChangesChange }: PromptSettingsProps) 
   };
 
   const [localSettings, setLocalSettings] = useState(initialLocal);
+  const { test, runTest } = useLlmTest(localSettings);
 
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [temperatureError, setTemperatureError] = useState<string | null>(null);
@@ -124,7 +127,7 @@ export const PromptSettings = ({ onUnsavedChangesChange }: PromptSettingsProps) 
     }
 
     try {
-      await updateSettings({ ...localSettings, llm_output_language: (localSettings.llm_output_language || 'en').toLowerCase() });
+      await updateSettings(normalizePromptForm(localSettings));
       setHasUnsavedChanges(false);
       toast.success('Prompt settings updated successfully');
     } catch (error) {
@@ -170,6 +173,8 @@ export const PromptSettings = ({ onUnsavedChangesChange }: PromptSettingsProps) 
   const cancelResetToDefaults = () => {
     setShowResetDialog(false);
   };
+
+  const hasInvalidField = !!temperatureError || (!languageValidation.isValid && !!localSettings.llm_output_language.trim());
 
   return (
     <TooltipProvider>
@@ -352,7 +357,7 @@ export const PromptSettings = ({ onUnsavedChangesChange }: PromptSettingsProps) 
             <div className="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-3 pt-4 border-t border-border">
               <Button
                 onClick={handleSave}
-                disabled={saving || !!temperatureError || (!languageValidation.isValid && !!localSettings.llm_output_language.trim())}
+                disabled={saving || hasInvalidField}
                 variant="default"
                     className="w-full sm:w-auto min-w-[120px]"
                     size="sm"
@@ -363,6 +368,22 @@ export const PromptSettings = ({ onUnsavedChangesChange }: PromptSettingsProps) 
                   <Save className="h-4 w-4 mr-2" />
                 )}
                 {saving ? 'Saving...' : 'Save'}
+              </Button>
+
+              <Button
+                onClick={runTest}
+                disabled={saving || test.state === 'running' || hasInvalidField || !localSettings.model.trim()}
+                variant="outline"
+                className="w-full sm:w-auto min-w-[120px]"
+                size="sm"
+                title="Sends one request to the provider with the values above, saved or not. Nothing is published."
+              >
+                {test.state === 'running' ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <FlaskConical className="h-4 w-4 mr-2" />
+                )}
+                {test.state === 'running' ? 'Testing...' : 'Test'}
               </Button>
 
               <Button
@@ -387,6 +408,8 @@ export const PromptSettings = ({ onUnsavedChangesChange }: PromptSettingsProps) 
                 Reset to Defaults
               </Button>
             </div>
+
+            <LlmTestResult test={test} hasUnsavedChanges={hasUnsavedChanges} />
           </div>
         )}
       </CardContent>

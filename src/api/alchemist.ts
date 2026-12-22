@@ -7,7 +7,8 @@ import type {
 } from '../types/archive';
 import { ARCHIVE_MAX_IDENTIFIERS } from "../utils/archiveUtils";
 import { getApiSettings } from "../utils/api-settings";
-import { buildLlmConfig } from "../utils/prompt-settings";
+import { buildLlmRequest, normalizePromptForm, type PromptForm } from "../utils/prompt-settings";
+import { llmTestHttpError, parseLlmTestResult, type LlmTestResult } from "../utils/llm-test";
 import { API_BASE, apiFetch } from "./client";
 import { queueRequest, createRequestSignature } from "../lib/requestQueue";
 import { getPromptSettings } from "./maestro";
@@ -277,10 +278,7 @@ export async function manualGenerate(url: string): Promise<ManualGenerateRespons
 
   const requestBody = {
     url,
-    use_direct_url: promptSettings.use_direct_url,
-    llm_provider: promptSettings.llm_provider,
-    llm_output_language: promptSettings.llm_output_language,
-    llm_config: buildLlmConfig(promptSettings),
+    ...buildLlmRequest(promptSettings),
   };
 
   // Wrap the actual fetch logic in a function
@@ -309,6 +307,28 @@ export async function manualGenerate(url: string): Promise<ManualGenerateRespons
   ).then(signature => queueRequest(fetchFunction, signature));
 }
 
+/**
+ * Try the given settings, saved or not, on a built-in sample. Nothing is stored.
+ * Not queued like the other requests: each call is a paid LLM request that the
+ * caller must be able to abort.
+ */
+export async function testLlmSettings(form: PromptForm, signal?: AbortSignal): Promise<LlmTestResult> {
+  const { baseUrl, headers } = getApiConfig();
+
+  const response = await apiFetch(`${baseUrl}/test-llm/`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(buildLlmRequest(normalizePromptForm(form))),
+    signal,
+  });
+
+  const body = await response.text();
+  if (!response.ok) {
+    throw new Error(llmTestHttpError(response.status, body));
+  }
+  return parseLlmTestResult(body);
+}
+
 export async function autoGenerate(
   maxRepos: number,
   resource: string,
@@ -329,10 +349,7 @@ export async function autoGenerate(
     spoken_language_code: spokenLanguageCode,
     period,
     language,
-    use_direct_url: promptSettings.use_direct_url,
-    llm_provider: promptSettings.llm_provider,
-    llm_output_language: promptSettings.llm_output_language,
-    llm_config: buildLlmConfig(promptSettings),
+    ...buildLlmRequest(promptSettings),
   };
 
   // Wrap the actual fetch logic in a function
