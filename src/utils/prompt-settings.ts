@@ -30,6 +30,12 @@ export const hasPromptChanges = (form: PromptForm, saved: PromptSettings): boole
   return (Object.keys(savedForm) as (keyof PromptForm)[]).some(key => form[key] !== savedForm[key]);
 };
 
+/** The form as it is saved: without languages the output is English. */
+export const normalizePromptForm = (form: PromptForm): PromptForm => ({
+  ...form,
+  llm_output_language: (form.llm_output_language.trim() || 'en').toLowerCase(),
+});
+
 /** `llm_config` for content-alchemist; an empty effort is left out so the provider default applies. */
 export const buildLlmConfig = (settings: PromptSettings) => ({
   model: settings.model,
@@ -41,4 +47,12 @@ export const buildLlmConfig = (settings: PromptSettings) => ({
       content: settings.content,
     },
   ],
+});
+
+/** The LLM part of every content-alchemist request that calls the provider. */
+export const buildLlmRequest = (settings: PromptSettings) => ({
+  use_direct_url: settings.use_direct_url,
+  llm_provider: settings.llm_provider,
+  llm_output_language: settings.llm_output_language,
+  llm_config: buildLlmConfig(settings),
 });

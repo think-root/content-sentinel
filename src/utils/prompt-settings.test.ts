@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PromptSettings } from '@/api/maestro';
-import { REASONING_EFFORTS, buildLlmConfig, hasPromptChanges, toPromptForm } from './prompt-settings';
+import { REASONING_EFFORTS, buildLlmConfig, hasPromptChanges, normalizePromptForm, toPromptForm } from './prompt-settings';
 
 const settings = (overrides: Partial<PromptSettings> = {}): PromptSettings => ({
   use_direct_url: false,
@@ -14,6 +14,11 @@ const settings = (overrides: Partial<PromptSettings> = {}): PromptSettings => ({
 
 it('has no empty select value, which Radix rejects', () => {
   expect(REASONING_EFFORTS.every(({ value }) => value !== '')).toBe(true);
+});
+
+it.each([['', 'en'], ['  ', 'en'], ['EN,uk', 'en,uk']])('saves languages %j as %j', (typed, saved) => {
+  const form = toPromptForm(settings({ llm_output_language: typed }));
+  expect(normalizePromptForm(form)).toEqual({ ...form, llm_output_language: saved });
 });
 
 describe('buildLlmConfig', () => {
